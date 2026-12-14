@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>名单核对 · ZenithTools</title>
+<style>
+:root {
+  --ink: #15233c; --muted: #61718a; --line: #dce4ef; --blue: #245deb;
+  --pale: #eef4ff; --teal: #047f75; --paper: #fff; --danger: #ae3427;
+  font: 15px/1.55 "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  color: var(--ink); background: #f5f8fd; font-synthesis: none;
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+[hidden] { display: none !important }
+button, textarea { font: inherit; color: inherit }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  cursor: pointer; background: transparent; border: 0; border-radius: 9px;
+  min-height: 38px; padding: 7px 11px; font-size: 14px; font-weight: 500;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+button:hover { background: #edf2fb; color: var(--blue) }
+button:focus-visible, summary:focus-visible { outline: 3px solid #8eb4ff; outline-offset: 2px }
+button:disabled { color: #8896ab; cursor: default; background: transparent }
+svg { flex-shrink: 0; display: block }
+.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round }
+.wrap { width: min(1080px, 91%); margin-inline: auto }
+.row { display: flex; align-items: center; gap: 10px }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+header { background: #fff; border-bottom: 1px solid #e2e9f4 }
+header .wrap { min-height: 70px }
+.brand { color: #122545; font: 700 22px/1.15 "Segoe UI", Arial, sans-serif; letter-spacing: -.95px; gap: 8px }
+.brand svg { width: 34px; height: 34px }
+.privacy { gap: 6px; font-size: 13px; color: #50627b }
+.privacy svg { color: var(--teal) }
+.divider { width: 1px; height: 16px; background: var(--line) }
+nav.row { gap: 17px }
+#help { margin-inline: -7px -10px; color: #364967 }
+.intro { margin: 37px 0 25px; align-items: flex-end }
+h1 { font-size: 32px; letter-spacing: .01em; line-height: 1.35; font-weight: 700 }
+.intro p { margin-top: 7px; color: var(--muted); font-size: 14px }
+#mode { padding: 4px; border: 1px solid #dee6f3; border-radius: 12px; background: #e9eff9; gap: 0 }
+#mode button { min-height: 35px; padding: 6px 17px; color: #546682; border-radius: 8px }
+#mode button[aria-pressed=true] { color: var(--blue); background: white; box-shadow: 0 1px 4px #2d517124; font-weight: 600 }
+#mode .i { width: 16px; height: 16px }
+.editors { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; position: relative }
+.card {
+  min-width: 0; border: 1px solid var(--line); border-radius: 17px; background: var(--paper);
+  box-shadow: 0 3px 7px #34486705, 0 8px 20px #34486704;
+}
+.editor { overflow: hidden }
+.editor:focus-within, .editor.drag { border-color: #82a6f7; box-shadow: 0 0 0 3px #347bff14 }
+.editor.drag { background: var(--pale) }
+.editor-title { padding: 15px 20px; border-bottom: 1px solid #e8edf5 }
+h2 { font-size: 17px; font-weight: 650 }
+.letter { font: 700 15px/30px "Segoe UI", Arial, sans-serif; border-radius: 9px; text-align: center; color: #215cdd; background: #e6efff; width: 30px }
+#panelB .letter { color: var(--teal); background: #ddf6f1 }
+.count { font-size: 13px; font-weight: 400; color: var(--muted) }
+.outline { background: white; border: 1px solid var(--line); color: #3e506b; min-height: 34px; font-size: 13px; padding: 6px 11px }
+.outline .i { width: 16px; height: 16px }
+.outline:hover { border-color: #adcbff; background: #f5f8ff }
+.writing { display: flex; height: clamp(234px, 30vh, 336px); position: relative }
+.gutter, textarea { font: 16px/30px "Cascadia Mono", Consolas, "PingFang SC", "Microsoft YaHei", monospace; padding-block: 15px }
+.gutter { pointer-events: none; white-space: pre; width: 48px; flex-shrink: 0; color: #93a2ba; font-size: 13px; background: #fafbfd; border-right: 1px solid #eef2f8; text-align: right; padding-right: 14px; overflow: hidden }
+textarea { display: block; background: transparent; padding-inline: 16px; overflow: auto; resize: none; width: 100%; min-width: 0; outline: none; border: none; white-space: pre; tab-size: 10; caret-color: var(--blue) }
+textarea::placeholder { color: #8391a6; font: 14px/30px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; opacity: 1 }
+#swap { position: absolute; top: 54%; left: 50%; transform: translate(-50%,-50%); width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 3px 8px #25437514; color: #455e80 }
+#swap:hover { color: var(--blue) }
+#swap .i { width: 19px; height: 19px }
+.bar { margin: 20px 0 24px }
+.bar .row { gap: 7px; color: var(--muted) }
+#demo { color: var(--blue); margin-left: -9px }
+#go { background: var(--blue); color: white; gap: 13px; padding-inline: 31px; height: 46px; font-size: 16px; border-radius: 11px; box-shadow: 0 4px 10px #245deb25; font-weight: 600 }
+#go:hover { background: #184cd0 }
+#go:disabled { opacity: .65 }
+.hint { margin: 16px 0 0; color: var(--muted); font-size: 13px; gap: 7px }
+.hint .i { width: 16px; height: 16px }
+#warning, .note { font-size: 14px; padding: 10px 14px; border-radius: 9px; margin: 12px 0; background: #fff5e0; color: #815114 }
+#warning { background: #ffefed; color: var(--danger); overflow-wrap: anywhere }
+#empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 174px; border: 1px dashed #ced8e9; border-radius: 17px; background: #ffffff8a; padding: 20px; text-align: center }
+#empty h2 { font-size: 16px; margin: 8px 0 3px; color: #42536d }
+#empty p { font-size: 13px; color: var(--muted) }
+#results { padding: 23px 25px 15px; scroll-margin-top: 15px }
+#summary { color: var(--muted); font-size: 13px; margin-top: 5px }
+#results h2 { font-size: 20px }
+#results h2:focus { outline: 0 }
+#tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 19px 0 14px }
+#tabs button { border-radius: 9px; gap: 7px; color: #50627b; padding-inline: 13px; min-height: 36px }
+#tabs span { font-size: 12px; padding: 1px 6px; background: #eef2f7; border-radius: 6px; font-variant-numeric: tabular-nums }
+#tabs [aria-pressed=true] { background: var(--pale); color: #184fda; font-weight: 600 }
+#tabs [aria-pressed=true] span { background: #dbe7ff }
+.tablebox { overflow: auto; max-height: 410px; border-radius: 9px }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; font-variant-numeric: tabular-nums }
+th { white-space: nowrap; position: sticky; top: 0; z-index: 1; background: #f3f6fb; color: #566780; font-size: 13px }
+td, th { padding: 11px 14px; font-weight: 400 }
+td { border-bottom: 1px solid #eef2f7; overflow-wrap: anywhere; min-width: 85px; white-space: pre-wrap }
+tr:last-child td { border-bottom: none }
+#nothing { color: var(--muted); text-align: center; padding: 22px }
+footer { color: #73829a; padding: 25px 0 32px; text-align: center; font-size: 12px; letter-spacing: .02em }
+dialog { padding: 24px; width: min(480px, 94%); color: var(--ink); border-radius: 17px; border: 1px solid var(--line); box-shadow: 0 20px 65px #15233c20 }
+dialog::backdrop { background: #14274452 }
+dialog p { margin-top: 12px; color: #42536d; font-size: 14px }
+dialog pre { background: #eff4fc; padding: 13px 16px; border-radius: 10px; margin: 14px 0 }
+dialog strong { color: var(--ink) }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 25px; background: #172944; color: #fff; padding: 12px 17px; border-radius: 12px; box-shadow: 0 4px 20px #13233c30; max-width: 93%; width: max-content; font-size: 14px; z-index: 5 }
+#toast button { min-height: 24px; color: #a8cdff; padding: 0 0 0 13px; background: none }
+@media (max-width: 780px) {
+  .wrap { width: calc(100% - 36px) }
+  .intro { margin: 24px 0 17px; align-items: flex-start; gap: 16px; flex-direction: column }
+  h1 { font-size: 26px }
+  .intro p { font-size: 13px; margin-top: 4px }
+  #mode { width: 100% }
+  #mode button { flex: 1 }
+  .editors { grid-template-columns: 1fr; gap: 16px }
+  .writing { height: 152px }
+  .editor-title { padding: 11px 14px }
+  .gutter { width: 37px; padding-right: 10px }
+  .gutter, textarea { padding-block: 9px }
+  .row { gap: 8px }
+  textarea { padding-inline: 12px }
+  #swap { top: 50%; left: auto; right: 20px; width: 34px; height: 34px; transform: translateY(-50%) rotate(90deg) }
+  .bar { margin: 14px 0 19px }
+  #go { padding-inline: 21px; font-size: 15px; height: 44px; gap: 9px }
+  .bar .row { gap: 0 }
+  .bar .divider { margin: 0 2px }
+  #empty { min-height: 144px }
+  #results { padding: 16px 14px 11px }
+  #results .between { flex-wrap: wrap }
+  #tabs { gap: 3px; margin: 14px 0 10px }
+  #tabs button { font-size: 13px; padding: 5px 8px; gap: 4px }
+  td, th { padding: 10px 8px }
+  .hint { font-size: 12px; margin-top: 13px }
+  header .wrap { min-height: 57px }
+  .brand { font-size: 19px; gap: 5px }
+  .brand svg { width: 29px; height: 29px }
+  .privacy { font-size: 12px; gap: 4px }
+  nav.row { gap: 11px }
+  #help span { display: none }
+}
+@media (max-width: 370px) {
+  .wrap { width: calc(100% - 24px) }
+  .bar button { font-size: 13px; padding-inline: 8px }
+  .bar .divider { display: none }
+  #go { padding-inline: 13px }
+  .editor-title { padding: 10px }
+  .letter { line-height: 26px; width: 26px }
+  h2 { font-size: 16px }
+  .outline { padding: 6px 8px }
+  textarea::placeholder { font-size: 13px }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.7v5.4c0 5.3 4.1 9 8.5 10.9 4.4-1.9 8.5-5.6 8.5-10.9V5.7Z"/><path d="m8.5 11.8 2.4 2.4 4.8-5"/></symbol>
+  <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.85 2.85 0 0 1 5.6.5c0 2.4-2.8 2.3-2.8 4.4M12 17h.01"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a7.5 5.5 0 0 1 15 0v1"/></symbol>
+  <symbol id="hash" viewBox="0 0 24 24"><path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/></symbol>
+  <symbol id="exchange" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3.5 6h17M9 6V3h6v3m-10 0 1.2 14a1 1 0 0 0 1 1h9.6a1 1 0 0 0 1-1L19 6M10 10v7m4-7v7"/></symbol>
+  <symbol id="sheet" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 12h8m-8 4h6"/></symbol>
+  <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<header>
+  <div class="wrap between">
+    <div class="row brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="#2059e9" d="M3 4h29l-6 7H1z"/>
+        <path fill="#578cff" d="M23 4h10l-20 28H3z"/>
+        <path fill="#1646bd" d="m18 11 5-7h10l-7 7z"/>
+        <path fill="#2059e9" d="M10 25h25l-3 7H3z"/>
+        <path fill="#76baff" d="m23 25 6-8 6 8z"/>
+      </svg>
+      ZenithTools
+    </div>
+    <nav class="row">
+      <span class="row privacy"><svg class="i"><use href="#shield"/></svg>仅在本机处理</span>
+      <span class="divider"></span>
+      <button id="help" aria-label="使用说明"><svg class="i"><use href="#question"/></svg><span>使用说明</span></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="between intro">
+    <div><h1>名单核对</h1><p>对照班级名单和报名记录，找出遗漏、重复和名单外人员。</p></div>
+    <div class="row" id="mode" role="group" aria-label="核对方式">
+      <button data-by="name" aria-pressed="true"><svg class="i"><use href="#person"/></svg>按姓名</button>
+      <button data-by="id" aria-pressed="false"><svg class="i"><use href="#hash"/></svg>按学号</button>
+    </div>
+  </div>
+  <noscript>请下载此文件，用启用 JavaScript 的浏览器打开。</noscript>
+  <div class="editors">
+    <section class="card editor" id="panelA">
+      <div class="between editor-title">
+        <h2 class="row"><span class="letter">A</span><label for="a">班级名单</label><span class="count">0 行</span></h2>
+        <button class="outline import" aria-label="导入班级名单"><svg class="i"><use href="#upload"/></svg>导入文件</button>
+        <input hidden type="file" accept=".txt,.csv,.tsv,.xlsx">
+      </div>
+      <div class="writing"><div class="gutter" aria-hidden="true">1</div><textarea id="a" spellcheck="false" autocomplete="off" wrap="off" placeholder="粘贴全班姓名，每行一人"></textarea></div>
+    </section>
+    <section class="card editor" id="panelB">
+      <div class="between editor-title">
+        <h2 class="row"><span class="letter">B</span><label for="b">报名名单</label><span class="count">0 行</span></h2>
+        <button class="outline import" aria-label="导入报名名单"><svg class="i"><use href="#upload"/></svg>导入文件</button>
+        <input hidden type="file" accept=".txt,.csv,.tsv,.xlsx">
+      </div>
+      <div class="writing"><div class="gutter" aria-hidden="true">1</div><textarea id="b" spellcheck="false" autocomplete="off" wrap="off" placeholder="粘贴已报名姓名，每行一人"></textarea></div>
+    </section>
+    <button id="swap" class="outline" title="交换两份名单" aria-label="交换两份名单"><svg class="i"><use href="#exchange"/></svg></button>
+  </div>
+  <p class="row hint"><svg class="i"><use href="#sheet"/></svg>支持 XLSX、CSV、TSV、TXT，多列数据请保留表头。</p>
+  <div class="between bar">
+    <div class="row">
+      <button id="demo"><svg class="i"><use href="#sheet"/></svg>载入示例</button>
+      <span class="divider"></span>
+      <button id="clear" disabled><svg class="i"><use href="#trash"/></svg>清空</button>
+    </div>
+    <button id="go">开始核对<svg class="i"><use href="#arrow"/></svg></button>
+  </div>
+  <p id="warning" role="alert" hidden></p>
+  <div id="empty">
+    <svg width="102" height="58" viewBox="0 0 102 58" aria-hidden="true">
+      <ellipse fill="#e8effa" cx="51" cy="52" rx="40" ry="4"/>
+      <g transform="rotate(-12 40 29)">
+        <rect x="24" y="8" width="32" height="42" rx="5" fill="#dceaff" stroke="#a6c3fa" stroke-width="1.5"/>
+        <path d="M31 18h20m-20 7h20m-20 7h18m-18 7h13" stroke="#89b0f9" stroke-linecap="round" stroke-width="2.5"/>
+      </g>
+      <g transform="rotate(6 58 25)">
+        <rect x="40" y="4" width="35" height="45" rx="5" fill="#fff" stroke="#8eaff8" stroke-width="1.5"/>
+        <path d="M48 15h17m-17 7h17m-17 7h10m-10 7h8" stroke="#adcbfa" stroke-linecap="round" stroke-width="3"/>
+      </g>
+      <circle cx="72" cy="40" r="13" fill="#316df0" stroke="white" stroke-width="2"/>
+      <path d="m66.5 40 3.5 3.5 7-7" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+      <path d="M12 18h8m-4-4v8M85 11h6m-3-3v6" stroke="#82afff" stroke-linecap="round" stroke-width="2"/>
+      <circle cx="92" cy="28" r="2" fill="#6acfc4"/>
+    </svg>
+    <h2>核对结果会显示在这里</h2>
+    <p>还没准备好名单？点击「载入示例」试一试。</p>
+  </div>
+  <section id="results" class="card" hidden>
+    <div class="between">
+      <div><h2 tabindex="-1">核对结果</h2><p id="summary" aria-live="polite"></p></div>
+      <div class="row">
+        <button id="copy" class="outline"><svg class="i"><use href="#copy-icon"/></svg>复制本组</button>
+        <button id="save" class="outline"><svg class="i"><use href="#download"/></svg>导出全部 CSV</button>
+      </div>
+    </div>
+    <div id="tabs" role="group" aria-label="核对结果分类"></div>
+    <p class="note" id="note" hidden></p>
+    <div class="tablebox"><table aria-label="核对明细"><thead></thead><tbody></tbody></table></div>
+    <p id="nothing" hidden></p>
+  </section>
+</main>
+<footer>ZenithTools &nbsp;·&nbsp; v0.1.0</footer>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="between"><h2 id="guide-title">使用说明</h2><button id="close" aria-label="关闭"><svg class="i"><use href="#close-icon"/></svg></button></div>
+  <p><strong>1. 放入两份名单</strong><br>左侧或上方放班级名单，另一侧放报名名单。可以直接从 Excel 复制一列，每行一人，也可以拖入文件。</p>
+  <p><strong>2. 选择核对方式</strong><br>同名时选「按学号」。只有一列时，两份名单都要是对应的姓名或学号。多列时须带表头，例如</p>
+  <pre>学号,姓名
+001,陈晓
+002,林小满</pre>
+  <p>学号请保存为文本。支持每份不超过 2 MiB、2 万行，XLSX 仅读取第一张工作表。遇到公式，请先粘贴为值。</p>
+  <p><strong>3. 查看与导出</strong><br>忽略空格和全半角差异，保留学号前面的零。重复项同时计入其他分类。同一学号的姓名不一致时，单独列出供核实。</p>
+  <p>名单仅在当前页面处理。工具不上传数据，不自动保存。请妥善保管下载的报告。</p>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>撤销</button></div>
+<script id="engine">
+"use strict";
+// Pure functions also exercised by tests/test_zenithtools.py via Node.
+const labels = {
+  missing: "未报名", extra: "名单外", duplicates: "重复项", conflicts: "姓名不符", matched: "已匹配"
+};
+const titles = ["类别", "班级姓名", "报名姓名", "班级学号", "报名学号", "班级行号", "报名行号"];
+const aliases = {
+  name: ["姓名", "名字", "学生姓名", "真实姓名", "name", "fullname"],
+  id: ["学号", "学生学号", "编号", "id", "studentid", "student_id"]
+};
+const clean = s => s.replace(/[\uFEFF\u200B]/gu, "").trim();
+const normalize = s => clean(s).normalize("NFKC").replace(/\s/gu, "");
+const safeCell = s => /^[=+\-@]/u.test(normalize(s)) ? "'" + s : s;
+const unique = values => [...new Set(values.filter(Boolean))];
+const MAX_LINES = 20000, MAX_BYTES = 2 * 1024 * 1024;
+
+function splitRow(line, delimiter, number) {
+  if (!line.includes('"')) return line.split(delimiter);
+  const values = [];
+  let value = "", state = "start";
+  const invalid = () => { throw Error("第 " + number + " 行引号错误，单元格不能跨行。"); };
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (state === "quoted") {
+      if (char !== '"') value += char;
+      else if (line[i+1] === '"') { value += '"'; i++; }
+      else state = "closed";
+    } else if (char === delimiter) {
+      values.push(value);
+      value = "";
+      state = "start";
+    } else if (state === "closed") invalid();
+    else if (state === "start" && char === '"') state = "quoted";
+    else { value += char; state = "plain"; }
+  }
+  if (state === "quoted") invalid();
+  return [...values, value];
+}
+
+function parse(text, by) {
+  if (text.includes("\0")) throw Error("含有无效字符，请另存为 UTF-8 文本。");
+  const delimiter = text.includes("\t") ? "\t" : ",";
+  const label = by === "name" ? "姓名" : "学号";
+  let columns = null, single = false;
+  const rows = [];
+  text.replace(/^\uFEFF/u, "").split(/\r\n?|\n/u).forEach((line, index) => {
+    const number = index + 1;
+    const cells = splitRow(line, delimiter, number).map(clean);
+    if (!cells.some(Boolean)) return;
+    if (number > MAX_LINES) throw Error("请将每份名单控制在 20000 行以内。");
+    if (!columns) {
+      columns = {};
+      cells.forEach((field, i) => {
+        for (const [key, names] of Object.entries(aliases)) {
+          if (!names.includes(normalize(field).toLowerCase())) continue;
+          if (key in columns) throw Error("第 " + number + " 行有重复的列名，请只保留一列" + field + "。");
+          columns[key] = i;
+        }
+      });
+      if (Object.keys(columns).length) {
+        if (!(by in columns)) throw Error("表头中缺少“" + label + "”列，请切换核对方式或补齐表头。");
+        return;
+      }
+      columns[by] = 0;
+      single = true;
+    }
+    if (single && cells.slice(1).some(Boolean)) throw Error("第 " + number + " 行有多列，请在首行添加“学号,姓名”等对应表头。");
+    if (!cells[columns[by]]) throw Error("第 " + number + " 行缺少" + label + "，请补齐后再核对。");
+    rows.push({line: number, id: cells[columns.id] || "", name: cells[columns.name] || ""});
+  });
+  if (!rows.length) throw Error("请至少填写一条有效记录。");
+  return rows;
+}
+
+function compare(left, right, by) {
+  function group(items) {
+    const groups = new Map();
+    for (const item of items) {
+      const key = normalize(item[by]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    return groups;
+  }
+  const a = group(left), b = group(right);
+  const report = Object.fromEntries(Object.keys(labels).map(key => [key, []]));
+  for (const key of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(key) || [], y = b.get(key) || [];
+    const names = unique([...x, ...y].map(e => normalize(e.name)));
+    let status = "matched";
+    if (!y.length) status = "missing";
+    else if (!x.length) status = "extra";
+    else if (by === "id" && names.length > 1) status = "conflicts";
+    const cells = ["name", "id", "line"].flatMap(field =>
+      [x, y].map(side => unique(side.map(e => e[field])).join("、")));
+    report[status].push([labels[status], ...cells]);
+    if (x.length > 1 || y.length > 1) report.duplicates.push([labels.duplicates, ...cells]);
+  }
+  return report;
+}
+
+function toCsv(rows) {
+  return "\uFEFF" + rows.map(row => row.map(value =>
+    '"' + safeCell(value).replace(/"/g, '""') + '"').join(",")).join("\r\n") + "\r\n";
+}
+</script>
+<script>
+"use strict";
+// Read only the workbook parts we need, in memory. Never unpack to a filesystem.
+function openWorkbook(buffer) {
+  const data = new DataView(buffer);
+  const u16 = i => data.getUint16(i, true);
+  const u32 = i => data.getUint32(i, true);
+  const decoder = new TextDecoder("utf-8", {fatal:true});
+  let end = data.byteLength - 22;
+  while (end >= 0 && end >= data.byteLength - 65557 && u32(end) !== 0x06054b50) end--;
+  if (end < 0 || u32(end) !== 0x06054b50) throw Error("文件不是标准 XLSX，请检查格式或改用 CSV。");
+  const entries = new Map();
+  let offset = u32(end + 16), remaining = 32 * 1024 * 1024;
+  for (let count = u16(end + 10); count > 0; count--) {
+    if (u32(offset) !== 0x02014b50) throw Error("工作簿目录损坏。");
+    const length = u16(offset + 28);
+    const name = decoder.decode(new Uint8Array(buffer, offset + 46, length));
+    entries.set(name, offset);
+    offset += 46 + length + u16(offset + 30) + u16(offset + 32);
+  }
+  return async function xml(name, optional = false) {
+    if (!entries.has(name)) {
+      if (optional) return null;
+      throw Error("缺少工作表信息，请另存为 XLSX。");
+    }
+    const entry = entries.get(name);
+    const local = u32(entry + 42), method = u16(entry + 10);
+    if (u32(local) !== 0x04034b50 || (u16(entry + 8) & 1)) throw Error("不支持加密或损坏的工作簿。");
+    const start = local + 30 + u16(local + 26) + u16(local + 28);
+    const body = new Uint8Array(buffer, start, u32(entry + 20));
+    let stream = new Blob([body]).stream();
+    if (method === 8) {
+      try { stream = stream.pipeThrough(new DecompressionStream("deflate-raw")); }
+      catch { throw Error("当前浏览器不支持解压 XLSX，请复制表格或另存为 CSV。"); }
+    } else if (method !== 0) throw Error("不支持这种压缩格式，请改用 CSV。");
+    const reader = stream.getReader(), parts = [];
+    let size = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      remaining -= value.byteLength;
+      if (remaining < 0) {
+        await reader.cancel();
+        throw Error("工作簿内容过大，请只保留要核对的列。");
+      }
+      parts.push(value);
+    }
+    if (size !== u32(entry + 24)) throw Error("工作簿不完整，请检查原文件。");
+    const source = decoder.decode(await new Blob(parts).arrayBuffer());
+    if (/<!DOCTYPE|<!ENTITY/i.test(source)) throw Error("不支持此 XML 格式。");
+    const doc = new DOMParser().parseFromString(source, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw Error("工作簿内容损坏。");
+    return doc;
+  };
+}
+
+async function excelText(buffer) {
+  const xml = openWorkbook(buffer);
+  const elements = (node, tag) => Array.from(node.getElementsByTagNameNS("*", tag));
+  const first = (node, tag) => node.getElementsByTagNameNS("*", tag)[0];
+  const richText = node => elements(node, "t")
+    .filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join("");
+  const workbook = await xml("xl/workbook.xml");
+  const link = first(workbook, "sheet")?.getAttribute("r:id");
+  if (!link) throw Error("没有找到第一张工作表。");
+  const refs = await xml("xl/_rels/workbook.xml.rels");
+  const target = elements(refs, "Relationship").find(n => n.getAttribute("Id") === link)?.getAttribute("Target");
+  if (!target || target.includes("..") || target.includes(":")) throw Error("无法读取工作表路径。");
+  const sheet = await xml(target.startsWith("/") ? target.slice(1) : "xl/" + target);
+  const strings = await xml("xl/sharedStrings.xml", true);
+  const shared = strings ? elements(strings, "si").map(richText) : [];
+  const lines = [];
+  let length = 0;
+  for (const row of elements(sheet, "row")) {
+    const number = Number(row.getAttribute("r") || lines.length + 1);
+    if (!Number.isInteger(number) || number <= lines.length || number > MAX_LINES)
+      throw Error("请检查工作表行号，最多支持 20000 行。");
+    const cells = [];
+    for (const cell of elements(row, "c")) {
+      const ref = cell.getAttribute("r")?.match(/^[A-Z]+/u)?.[0];
+      const col = ref ? Array.from(ref).reduce((sum, c) => sum * 26 + c.charCodeAt(0) - 64, 0) : cells.length + 1;
+      if (col > 256) throw Error("请将工作表精简到 256 列以内。");
+      if (first(cell, "f")) throw Error("第 " + number + " 行含公式，请先复制并粘贴为值。");
+      const type = cell.getAttribute("t");
+      let value = first(cell, "v")?.textContent || "";
+      if (type === "s") value = shared[Number(value)];
+      if (type === "inlineStr") value = richText(cell);
+      if (value == null || type === "e") throw Error("第 " + number + " 行存在无效值。");
+      if (/[\t\r\n]/u.test(value)) throw Error("第 " + number + " 行单元格含换行或制表符，请清理后重试。");
+      length += value.length + 1;
+      if (length > MAX_BYTES) throw Error("请只保留需要核对的列。");
+      cells[col-1] = /[",]/u.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+    }
+    lines[number-1] = cells.join("\t");
+  }
+  return lines.join("\n");
+}
+
+async function readFile(file) {
+  if (file.size > MAX_BYTES) throw Error("文件大于 2 MiB，请精简后导入。");
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (!["xlsx", "txt", "tsv", "csv"].includes(ext)) throw Error("请导入 XLSX、CSV、TSV 或 TXT 文件。");
+  const data = await file.arrayBuffer();
+  if (ext === "xlsx") {
+    try { return await excelText(data); }
+    catch (e) {
+      if (e instanceof TypeError || e instanceof RangeError)
+        throw Error("无法读取工作簿，请尝试另存为 CSV 或直接粘贴。");
+      throw e;
+    }
+  }
+  try { return new TextDecoder("utf-8", {fatal:true}).decode(data); }
+  catch {
+    try { return new TextDecoder("gb18030", {fatal:true}).decode(data); }
+    catch { throw Error("无法识别文件编码，请另存为 UTF-8。"); }
+  }
+}
+</script>
+<script>
+"use strict";
+const $ = selector => document.querySelector(selector);
+const editors = [$("#a"), $("#b")];
+const panels = Array.from(document.querySelectorAll(".editor"));
+const demo = [
+  "学号,姓名\n001,陈晓\n002,林小满\n003,方可\n004,许晨\n005,周宁\n006,叶青\n007,许晨\n008,孟夏",
+  "姓名,学号\n陈晓,001\n方可,003\n许晨,004\n周宁,005\n周宁,005\n叶清,006\n孟夏,008\n宋远,009"
+];
+let by = "name", report = null, current = "", timer, previous;
+const loads = [0, 0];
+
+function dismiss() {
+  clearTimeout(timer);
+  previous = null;
+  $("#toast").hidden = true;
+}
+
+function toast(text, backup) {
+  dismiss();
+  previous = backup;
+  $("#toast span").textContent = text;
+  $("#toast button").hidden = !backup;
+  $("#toast").hidden = false;
+  timer = setTimeout(dismiss, backup ? 9000 : 3000);
+}
+
+function warn(text) {
+  $("#warning").textContent = text;
+  $("#warning").hidden = false;
+  $("#warning").scrollIntoView({block:"nearest"});
+}
+
+function updateInput(i) {
+  const area = editors[i], panel = panels[i];
+  const lines = area.value.split("\n");
+  panel.querySelector(".count").textContent = lines.filter(s => s.trim()).length + " 行";
+  const gutter = panel.querySelector(".gutter");
+  const count = Math.min(lines.length, MAX_LINES);
+  gutter.textContent = Array.from({length:count}, (_, index) => index+1).join("\n");
+  gutter.scrollTop = area.scrollTop;
+}
+
+function invalidate() {
+  dismiss();
+  report = null;
+  $("#warning").hidden = $("#results").hidden = true;
+  $("#empty").hidden = false;
+  $("#clear").disabled = !editors.some(e => e.value);
+  $("#empty p").textContent = $("#clear").disabled ?
+    "还没准备好名单？点击「载入示例」试一试。" : "准备好两份名单后，点击「开始核对」。";
+  $("tbody").replaceChildren();
+  $("#summary").textContent = "";
+  $("#tabs").replaceChildren();
+}
+
+function setMode(key) {
+  by = key;
+  document.querySelectorAll("[data-by]").forEach(button =>
+    button.setAttribute("aria-pressed", String(button.dataset.by === by)));
+  const field = by === "name" ? "姓名" : "学号";
+  editors.forEach((area, i) => {
+    area.placeholder = "粘贴" + (i ? "已报名" : "全班") + field + "，每行一人";
+  });
+}
+
+const values = () => editors.map(e => e.value);
+
+function replaceLists(items, notice) {
+  const backup = editors.some(e => e.value) ? {items:values(), by, show:!!report} : null;
+  editors.forEach((area, i) => {
+    loads[i]++;
+    area.value = items[i];
+    area.scrollTop = area.scrollLeft = 0;
+    updateInput(i);
+  });
+  invalidate();
+  if (notice && backup) toast(notice, backup);
+}
+
+$("#toast button").onclick = () => {
+  if (!previous) return;
+  const restore = previous;
+  setMode(restore.by);
+  replaceLists(restore.items);
+  if (restore.show) run(false);
+};
+
+async function importFile(file, i) {
+  if (!file) return;
+  const id = ++loads[i];
+  const button = panels[i].querySelector(".import");
+  button.disabled = true;
+  try {
+    const text = await readFile(file);
+    if (!text.trim()) throw Error("文件为空。");
+    if (text.includes("\0")) throw Error("请另存为 UTF-8 文本。");
+    if (id !== loads[i]) return;
+    const backup = editors[i].value ? {items:values(), by, show:!!report} : null;
+    editors[i].value = text;
+    editors[i].scrollTop = editors[i].scrollLeft = 0;
+    updateInput(i);
+    invalidate();
+    toast("已导入" + (i ? "报名" : "班级") + "名单", backup);
+  } catch (error) {
+    if (id === loads[i]) warn(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+panels.forEach((panel, i) => {
+  const area = editors[i], input = panel.querySelector("input");
+  area.oninput = () => { loads[i]++; updateInput(i); invalidate(); };
+  area.onscroll = () => { panel.querySelector(".gutter").scrollTop = area.scrollTop; };
+  panel.querySelector(".import").onclick = () => input.click();
+  input.onchange = () => { importFile(input.files[0], i); input.value = ""; };
+  panel.ondragover = event => { event.preventDefault(); panel.classList.add("drag"); };
+  panel.ondragleave = () => panel.classList.remove("drag");
+  panel.ondrop = event => {
+    panel.classList.remove("drag");
+    if (!event.dataTransfer.files.length) return;
+    event.preventDefault();
+    if (event.dataTransfer.files.length !== 1) return warn("请在每个区域分别放入一个文件。");
+    importFile(event.dataTransfer.files[0], i);
+  };
+  updateInput(i);
+});
+
+function tableRow(values, tag) {
+  const row = document.createElement("tr");
+  for (const value of values) {
+    const cell = document.createElement(tag);
+    cell.textContent = value || "—";
+    row.append(cell);
+  }
+  return row;
+}
+
+function showGroup(key) {
+  current = key;
+  const group = report[key];
+  for (const button of $("#tabs").children)
+    button.setAttribute("aria-pressed", String(button.dataset.key === key));
+  const columns = [1,2,3,4,5,6].filter(i => group.some(row => row[i]));
+  const extract = row => columns.map(i => row[i]);
+  $("thead").replaceChildren(tableRow(extract(titles), "th"));
+  const body = document.createDocumentFragment();
+  for (const row of group.slice(0, 300)) body.append(tableRow(extract(row), "td"));
+  $("tbody").replaceChildren(body);
+  $(".tablebox").scrollTop = $(".tablebox").scrollLeft = 0;
+  $("table").hidden = $("#copy").disabled = !group.length;
+  $("#nothing").hidden = !!group.length;
+  $("#nothing").textContent = "没有“" + labels[key] + "”记录。";
+  const tips = [];
+  if (key === "duplicates") tips.push("同一项在任一名单出现多次即标为重复，也计入其他分类。");
+  if (key === "conflicts") tips.push("学号相同但姓名不同，请对照原表行号确认。");
+  if (by === "name" && report.duplicates.length) tips.push("有姓名重复。如有同名同学，建议按学号核对。");
+  if (group.length > 300) tips.push("仅预览前 300 项，复制和导出包含全部记录。");
+  $("#note").textContent = tips.join(" ");
+  $("#note").hidden = !tips.length;
+}
+
+function run(scroll = true) {
+  $("#warning").hidden = true;
+  const lists = [];
+  for (const [i, area] of editors.entries()) {
+    try { lists.push(parse(area.value, by)); }
+    catch (error) {
+      area.focus({preventScroll:true});
+      warn((i ? "报名名单" : "班级名单") + " · " + error.message);
+      return;
+    }
+  }
+  report = compare(lists[0], lists[1], by);
+  $("#empty").hidden = true;
+  $("#results").hidden = false;
+  $("#summary").textContent = "班级 " + lists[0].length + " 条 · 报名 " + lists[1].length +
+    " 条 · 按" + (by === "id" ? "学号" : "姓名") + "去重统计";
+  $("#tabs").replaceChildren();
+  for (const [key, name] of Object.entries(labels)) {
+    if (key === "conflicts" && by === "name") continue;
+    const button = document.createElement("button");
+    button.dataset.key = key;
+    const count = document.createElement("span");
+    count.textContent = report[key].length;
+    button.append(name, count);
+    button.onclick = () => showGroup(key);
+    $("#tabs").append(button);
+  }
+  showGroup(Object.keys(labels).find(key => report[key].length) || "matched");
+  if (scroll) {
+    $("#results h2").focus({preventScroll:true});
+    $("#results").scrollIntoView({block:"nearest"});
+  }
+}
+
+document.querySelectorAll("[data-by]").forEach(button => button.onclick = () => {
+  if (button.dataset.by === by) return;
+  const rerun = !!report;
+  setMode(button.dataset.by);
+  invalidate();
+  if (rerun) run(false);
+});
+$("#go").onclick = () => run();
+$("#help").onclick = () => $("#guide").showModal();
+$("#close").onclick = () => $("#guide").close();
+$("#clear").onclick = () => replaceLists(["", ""], "已清空名单");
+$("#swap").onclick = () => {
+  const rerun = !!report;
+  replaceLists(values().reverse());
+  if (rerun) run(false);
+};
+$("#demo").onclick = () => {
+  replaceLists(demo, "已载入示例");
+  setMode("id");
+  run();
+};
+$("#save").onclick = () => {
+  const text = toCsv([titles, ...Object.values(report).flat()]);
+  const url = URL.createObjectURL(new Blob([text], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "ZenithTools-名单核对.csv";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+$("#copy").onclick = async () => {
+  const group = report[current];
+  const text = group.map(row => {
+    const names = unique([row[1], row[2]]).join(" / ");
+    const ids = by === "id" ? unique([row[3], row[4]]).join(" / ") : "";
+    return [ids, names].filter(Boolean).map(safeCell).join("\t");
+  }).join("\n");
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const temp = document.createElement("textarea");
+    temp.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0";
+    temp.value = text;
+    document.body.append(temp);
+    temp.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    temp.remove();
+    if (!copied) return toast("浏览器未允许复制，请选中表格内容手动复制。");
+  }
+  toast("已复制 " + group.length + " 项");
+};
+document.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !$("#guide").open) run();
+});
+invalidate();
+</script>
+</body>
+</html>
